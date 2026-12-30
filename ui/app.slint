@@ -1,0 +1,1341 @@
+import { LineEdit, ScrollView, Palette as StdPalette } from "std-widgets.slint";
+
+// ---------------------------------------------------------------------------
+// Palette tokens and reusable accessible controls
+// ---------------------------------------------------------------------------
+
+global Palette {
+    out property <color> rail: #0f1217;
+    out property <color> canvas: #151921;
+    out property <color> surface: #1b2029;
+    out property <color> surface-deep: #11151c;
+    out property <color> control: #212734;
+    out property <color> control-hover: #293142;
+    out property <color> control-pressed: #1b202b;
+    out property <color> control-disabled: #171b23;
+    out property <color> border: #272e3b;
+    out property <color> border-strong: #343d4e;
+    out property <color> border-disabled: #202530;
+    out property <color> focus-ring: #60a5fa;
+
+    out property <color> primary: #2563eb;
+    out property <color> primary-hover: #3b82f6;
+    out property <color> primary-pressed: #1d4ed8;
+
+    out property <color> selected-bg: #1d2e4d;
+    out property <color> selected-border: #4f8ff7;
+    out property <color> selected-text: #eef4ff;
+
+    out property <color> text: #eef2f7;
+    out property <color> text-secondary: #a1abbe;
+    out property <color> text-muted: #8a95a8;
+    out property <color> text-disabled: #647084;
+
+    out property <color> error-bg: #29161a;
+    out property <color> error-border: #732b36;
+    out property <color> error-text: #fca5a5;
+    out property <color> success-bg: #14261d;
+    out property <color> success-border: #25523b;
+    out property <color> success-text: #86efac;
+    out property <color> working-bg: #162338;
+    out property <color> working-border: #2b4a78;
+    out property <color> working-text: #93c5fd;
+}
+
+component ActionButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> active: true;
+    in property <bool> subtle: false;
+    in property <length> btn-min-width: 84px;
+    callback clicked();
+
+    height: 34px;
+    width: max(root.btn-min-width, txt.preferred-width + 26px);
+    border-radius: 6px;
+    border-width: scope.has-focus && root.active ? 2px : 1px;
+    border-color: scope.has-focus && root.active ? Palette.focus-ring : (
+        !root.active ? Palette.border-disabled : (
+            root.primary ? (ta.pressed ? Palette.primary-pressed : (ta.has-hover ? Palette.primary-hover : Palette.primary)) :
+            (root.subtle ? (ta.has-hover ? Palette.border : transparent) : (ta.pressed ? Palette.control-pressed : (ta.has-hover ? Palette.border-strong : Palette.border)))
+        )
+    );
+    background: !root.active ? (root.subtle ? transparent : Palette.control-disabled) : (
+        root.primary ? (ta.pressed ? Palette.primary-pressed : (ta.has-hover ? Palette.primary-hover : Palette.primary)) :
+        (root.subtle ? (ta.pressed ? Palette.control-pressed : (ta.has-hover ? Palette.control : transparent)) : (ta.pressed ? Palette.control-pressed : (ta.has-hover ? Palette.control-hover : Palette.control)))
+    );
+
+    animate background { duration: 140ms; easing: ease-out; }
+    animate border-color { duration: 140ms; easing: ease-out; }
+
+    txt := Text {
+        text: root.label;
+        color: !root.active ? Palette.text-disabled : (root.primary ? #ffffff : Palette.text);
+        font-size: 13px;
+        font-weight: root.primary ? 600 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    scope := FocusScope {
+        enabled: root.active;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+
+        ta := TouchArea {
+            enabled: root.active;
+            mouse-cursor: root.active ? pointer : default;
+            clicked => {
+                scope.focus();
+                root.clicked();
+            }
+        }
+    }
+}
+
+component NavItem inherits Rectangle {
+    in property <string> label;
+    in property <string> icon-commands;
+    in property <bool> selected: false;
+    callback clicked();
+
+    height: 36px;
+    border-radius: 6px;
+    border-width: scope.has-focus ? 2px : 1px;
+    border-color: scope.has-focus ? Palette.focus-ring : (root.selected ? Palette.selected-border : transparent);
+    background: root.selected ? Palette.selected-bg : (ta.pressed ? Palette.control-pressed : (ta.has-hover ? Palette.surface : transparent));
+
+    animate background { duration: 140ms; easing: ease-out; }
+    animate border-color { duration: 140ms; easing: ease-out; }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+
+        Rectangle {
+            width: 16px;
+            height: 16px;
+            y: (parent.height - self.height) / 2;
+            Path {
+                width: 16px;
+                height: 16px;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: 16;
+                viewbox-height: 16;
+                commands: root.icon-commands;
+                stroke: root.selected ? Palette.selected-text : Palette.text-secondary;
+                stroke-width: 1.5px;
+                fill: transparent;
+            }
+        }
+
+        Text {
+            text: root.label;
+            color: root.selected ? Palette.selected-text : Palette.text-secondary;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+    }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                scope.focus();
+                root.clicked();
+            }
+        }
+    }
+}
+
+component SegmentOption inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    in property <bool> active: true;
+    callback clicked();
+
+    height: 30px;
+    border-radius: 5px;
+    border-width: scope.has-focus && root.active ? 2px : 1px;
+    border-color: scope.has-focus && root.active ? Palette.focus-ring : (root.selected ? Palette.border-strong : transparent);
+    background: !root.active ? transparent : (root.selected ? Palette.control : (ta.has-hover ? Palette.surface : transparent));
+
+    animate background { duration: 130ms; easing: ease-out; }
+    animate border-color { duration: 130ms; easing: ease-out; }
+
+    Text {
+        text: root.label;
+        color: !root.active ? Palette.text-disabled : (root.selected ? Palette.text : Palette.text-secondary);
+        font-size: 12px;
+        font-weight: 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    scope := FocusScope {
+        enabled: root.active;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+
+        ta := TouchArea {
+            enabled: root.active;
+            mouse-cursor: root.active ? pointer : default;
+            clicked => {
+                scope.focus();
+                root.clicked();
+            }
+        }
+    }
+}
+
+component ListRow inherits Rectangle {
+    in property <string> title;
+    in property <bool> selected: false;
+    callback picked();
+
+    height: 34px;
+    border-radius: 6px;
+    border-width: scope.has-focus ? 2px : 1px;
+    border-color: scope.has-focus ? Palette.focus-ring : (root.selected ? Palette.selected-border : transparent);
+    background: root.selected ? Palette.selected-bg : (ta.has-hover ? Palette.control : transparent);
+
+    animate background { duration: 120ms; easing: ease-out; }
+    animate border-color { duration: 120ms; easing: ease-out; }
+
+    Text {
+        x: 12px;
+        width: parent.width - 24px;
+        text: root.title;
+        color: root.selected ? Palette.selected-text : Palette.text;
+        font-size: 13px;
+        font-weight: 500;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.picked();
+                return accept;
+            }
+            reject
+        }
+
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                scope.focus();
+                root.picked();
+            }
+        }
+    }
+}
+
+component FieldLabel inherits Text {
+    color: Palette.text-secondary;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+component SectionHeading inherits Text {
+    color: Palette.text;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+component Hairline inherits Rectangle {
+    height: 1px;
+    background: Palette.border;
+}
+
+// ---------------------------------------------------------------------------
+
+export component AppWindow inherits Window {
+    title: "Ferrum";
+    // Native window/taskbar icon (Minecraft's iron ingot). Slint hands this to
+    // the winit backend, which sets it when the window is created.
+    icon: @image-url("icons/iron_ingot_256.png");
+    // Keep the standard fields dark even when the system is in light mode.
+    init => { StdPalette.color-scheme = ColorScheme.dark; }
+    preferred-width: 880px;
+    preferred-height: 640px;
+    min-width: 780px;
+    min-height: 540px;
+    background: Palette.canvas;
+    default-font-family: "Segoe UI";
+
+    // ---- navigation & layout state ----
+    in-out property <string> active-tab: "play"; // "play" | "install" | "settings"
+    in-out property <string> account-tab: "offline"; // "offline" | "microsoft" | "google"
+    in-out property <bool> log-open: false;
+
+    // ---- launcher state exposed to Rust ----
+    in-out property <[string]> versions;
+    in-out property <int> selected-version: -1;
+    in-out property <string> game-dir: "";
+    in-out property <string> java-path: "";
+    in-out property <string> java-info: "";
+    in-out property <string> client-id: "";
+    in-out property <string> offline-name: "Player";
+    in-out property <string> account-name: "Not signed in";
+    in-out property <string> account-detail: "";
+    in-out property <string> account-kind: "none"; // "none" | "offline" | "microsoft" | "google"
+    in-out property <bool> signed-in: false;
+    in-out property <bool> busy: false;
+    in-out property <bool> launching: false;
+    in-out property <bool> installing: false;
+    in-out property <string> status: "Ready";
+    in-out property <string> status-kind: "neutral"; // "neutral" | "working" | "success" | "error"
+    in-out property <[string]> log-lines;
+    in-out property <bool> ms-pending: false;
+
+    // ---- settings state ----
+    in-out property <image> skin-preview;
+    in-out property <bool> skin-has: false;
+    in-out property <string> skin-model: "wide";
+    in-out property <string> skin-hint: "";
+    in-out property <string> skin-status: "";
+    in-out property <string> google-client-id: "";
+    in-out property <string> google-client-secret: "";
+    in-out property <string> google-account: "";
+    in-out property <bool> google-signed-in: false;
+    in-out property <string> google-status: "";
+    in-out property <bool> google-status-error: false;
+    in-out property <bool> google-busy: false;
+    in-out property <bool> google-signing-in: false;
+
+    // ---- install state ----
+    in-out property <[string]> remote-versions;
+    in-out property <string> remote-selected: "";
+    in-out property <string> remote-filter: "";
+    in-out property <bool> remote-snapshots: false;
+    in-out property <bool> remote-loading: false;
+    in-out property <bool> remote-failed: false;
+    in-out property <string> remote-status: "Loading version list…";
+    in-out property <bool> install-fabric: false;
+    in-out property <float> install-progress: 0;
+    in-out property <string> install-message: "";
+
+    // ---- callbacks implemented in Rust ----
+    callback switch-tab(string);
+    callback browse-dir();
+    callback browse-java();
+    callback clear-java();
+    callback refresh();
+    callback version-picked(int);
+    callback delete-version();
+    callback launch();
+    callback sign-in-ms();
+    callback sign-out();
+    callback use-offline();
+    callback cancel-ms();
+    callback cancel-google();
+    callback open-settings();
+    callback close-settings();
+    callback skin-pick();
+    callback skin-remove();
+    callback skin-model-changed(string);
+    callback google-sign-in(bool);
+    callback google-sign-out();
+    callback google-backup();
+    callback google-restore();
+    callback open-install();
+    callback reload-remote();
+    callback remote-filter-changed(string);
+    callback remote-snapshots-changed(bool);
+    callback remote-picked(string);
+    callback install-start();
+    callback install-cancel();
+    callback clear-log();
+
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (root.active-tab == "settings") {
+                    root.close-settings();
+                    return accept;
+                }
+                if (root.active-tab == "install") {
+                    root.switch-tab("play");
+                    return accept;
+                }
+                if (root.log-open) {
+                    root.log-open = false;
+                    return accept;
+                }
+            }
+            reject
+        }
+
+        VerticalLayout {
+            // ================= workspace shell =================
+            HorizontalLayout {
+                vertical-stretch: 1;
+
+                // ---------- left navigation rail ----------
+                Rectangle {
+                    width: 204px;
+                    background: Palette.rail;
+
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 6px;
+
+                        Text {
+                            text: "Ferrum";
+                            color: Palette.text;
+                            font-size: 19px;
+                            font-weight: 700;
+                        }
+
+                        Rectangle { height: 10px; }
+
+                        NavItem {
+                            label: "Play";
+                            selected: root.active-tab == "play";
+                            icon-commands: "M 4 3 L 13 8 L 4 13 Z";
+                            clicked => { root.switch-tab("play"); }
+                        }
+
+                        NavItem {
+                            label: "Install versions";
+                            selected: root.active-tab == "install";
+                            icon-commands: "M 8 2 L 8 10 M 5 7 L 8 10 L 11 7 M 3 13 L 13 13";
+                            clicked => { root.switch-tab("install"); }
+                        }
+
+                        NavItem {
+                            label: "Settings";
+                            selected: root.active-tab == "settings";
+                            icon-commands: "M 2 4 L 14 4 M 2 8 L 14 8 M 2 12 L 14 12 M 5 2.5 L 5 5.5 M 11 6.5 L 11 9.5 M 7 10.5 L 7 13.5";
+                            clicked => { root.switch-tab("settings"); }
+                        }
+
+                        Rectangle { vertical-stretch: 1; }
+
+                        // Active account summary at bottom of rail
+                        Rectangle {
+                            background: Palette.surface;
+                            border-radius: 8px;
+                            border-width: 1px;
+                            border-color: Palette.border;
+
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 4px;
+
+                                Text {
+                                    text: root.account-name;
+                                    color: Palette.text;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    text: root.account-detail;
+                                    color: Palette.text-muted;
+                                    font-size: 11px;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Vertical rail hairline
+                Rectangle {
+                    width: 1px;
+                    background: Palette.border;
+                }
+
+                // ---------- main view area ----------
+                Rectangle {
+                    horizontal-stretch: 1;
+                    background: Palette.canvas;
+
+                    // ================= VIEW: PLAY =================
+                    if root.active-tab == "play" : VerticalLayout {
+                        padding: 20px;
+                        spacing: 16px;
+
+                        // Top play action bar
+                        Rectangle {
+                            background: Palette.surface;
+                            border-radius: 8px;
+                            border-width: 1px;
+                            border-color: Palette.border;
+
+                            HorizontalLayout {
+                                padding: 16px;
+                                spacing: 14px;
+
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    spacing: 3px;
+                                    alignment: center;
+
+                                    Text {
+                                        text: root.selected-version >= 0 && root.selected-version < root.versions.length
+                                            ? root.versions[root.selected-version]
+                                            : "No version selected";
+                                        color: Palette.text;
+                                        font-size: 18px;
+                                        font-weight: 700;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: root.java-info != "" ? root.java-info : "Pick an installed version below or install one first.";
+                                        color: Palette.text-secondary;
+                                        font-size: 12px;
+                                        overflow: elide;
+                                    }
+                                }
+
+                                ActionButton {
+                                    label: "Delete";
+                                    subtle: true;
+                                    active: !root.busy && !root.launching && !root.installing && root.selected-version >= 0;
+                                    height: 38px;
+                                    btn-min-width: 76px;
+                                    clicked => { root.delete-version(); }
+                                }
+
+                                ActionButton {
+                                    label: root.launching ? "Running…" : (root.installing ? "Installing…" : "Launch");
+                                    primary: true;
+                                    active: !root.busy && root.signed-in && root.selected-version >= 0;
+                                    height: 38px;
+                                    btn-min-width: 132px;
+                                    clicked => { root.launch(); }
+                                }
+                            }
+                        }
+
+                        // Contextual status / error / pending banner (only shown when relevant)
+                        if root.status-kind == "error" || root.ms-pending || root.google-signing-in || root.installing : Rectangle {
+                            border-radius: 8px;
+                            border-width: 1px;
+                            border-color: root.status-kind == "error" ? Palette.error-border : Palette.working-border;
+                            background: root.status-kind == "error" ? Palette.error-bg : Palette.working-bg;
+
+                            HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: 12px;
+                                padding-top: 10px;
+                                padding-bottom: 10px;
+                                spacing: 10px;
+
+                                Text {
+                                    text: root.status;
+                                    color: root.status-kind == "error" ? Palette.error-text : Palette.working-text;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+
+                                if root.ms-pending || root.google-signing-in : ActionButton {
+                                    label: "Cancel sign-in";
+                                    clicked => {
+                                        if (root.ms-pending) { root.cancel-ms(); } else { root.cancel-google(); }
+                                    }
+                                }
+
+                                if root.installing : ActionButton {
+                                    label: "View install";
+                                    clicked => { root.switch-tab("install"); }
+                                }
+                            }
+                        }
+
+                        // Versions + Account columns
+                        HorizontalLayout {
+                            spacing: 18px;
+                            vertical-stretch: 1;
+
+                            // ---------- versions column ----------
+                            VerticalLayout {
+                                horizontal-stretch: 5;
+                                spacing: 10px;
+
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    height: 30px;
+
+                                    SectionHeading {
+                                        text: "Versions";
+                                        vertical-alignment: center;
+                                    }
+                                    Text {
+                                        text: "(" + root.versions.length + ")";
+                                        color: Palette.text-muted;
+                                        font-size: 12px;
+                                        vertical-alignment: center;
+                                    }
+                                    Rectangle { horizontal-stretch: 1; }
+                                    ActionButton {
+                                        label: "Folder…";
+                                        subtle: true;
+                                        btn-min-width: 66px;
+                                        height: 30px;
+                                        active: !root.busy;
+                                        clicked => { root.browse-dir(); }
+                                    }
+                                    ActionButton {
+                                        label: "Refresh";
+                                        subtle: true;
+                                        btn-min-width: 66px;
+                                        height: 30px;
+                                        active: !root.busy;
+                                        clicked => { root.refresh(); }
+                                    }
+                                }
+
+                                Rectangle {
+                                    vertical-stretch: 1;
+                                    background: Palette.surface-deep;
+                                    border-radius: 8px;
+                                    border-width: 1px;
+                                    border-color: Palette.border;
+
+                                    if root.versions.length == 0 : VerticalLayout {
+                                        alignment: center;
+                                        padding: 20px;
+                                        spacing: 10px;
+
+                                        Text {
+                                            text: "No Minecraft versions found";
+                                            color: Palette.text;
+                                            font-size: 13px;
+                                            font-weight: 600;
+                                            horizontal-alignment: center;
+                                        }
+                                        Text {
+                                            text: "Install a version from Mojang or pick your existing .minecraft folder.";
+                                            color: Palette.text-secondary;
+                                            font-size: 12px;
+                                            wrap: word-wrap;
+                                            horizontal-alignment: center;
+                                        }
+                                        HorizontalLayout {
+                                            alignment: center;
+                                            spacing: 8px;
+
+                                            ActionButton {
+                                                label: "Install version";
+                                                active: !root.busy;
+                                                clicked => { root.open-install(); }
+                                            }
+                                            ActionButton {
+                                                label: "Choose folder…";
+                                                active: !root.busy;
+                                                clicked => { root.browse-dir(); }
+                                            }
+                                        }
+                                    }
+
+                                    if root.versions.length > 0 : ScrollView {
+                                        VerticalLayout {
+                                            padding: 6px;
+                                            spacing: 2px;
+                                            for v[idx] in root.versions : ListRow {
+                                                title: v;
+                                                selected: idx == root.selected-version;
+                                                picked => {
+                                                    root.selected-version = idx;
+                                                    root.version-picked(idx);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // ---------- account column ----------
+                            VerticalLayout {
+                                horizontal-stretch: 4;
+                                spacing: 10px;
+
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    height: 30px;
+
+                                    SectionHeading {
+                                        text: "Account";
+                                        vertical-alignment: center;
+                                    }
+                                    Rectangle { horizontal-stretch: 1; }
+                                    if root.signed-in : ActionButton {
+                                        label: "Sign out";
+                                        subtle: true;
+                                        btn-min-width: 68px;
+                                        height: 30px;
+                                        active: !root.busy;
+                                        clicked => { root.sign-out(); }
+                                    }
+                                }
+
+                                Rectangle {
+                                    vertical-stretch: 1;
+                                    background: Palette.surface;
+                                    border-radius: 8px;
+                                    border-width: 1px;
+                                    border-color: Palette.border;
+
+                                    VerticalLayout {
+                                        padding: 14px;
+                                        spacing: 12px;
+
+                                        // Mode selector
+                                        Rectangle {
+                                            height: 36px;
+                                            background: Palette.surface-deep;
+                                            border-radius: 7px;
+                                            border-width: 1px;
+                                            border-color: Palette.border;
+
+                                            HorizontalLayout {
+                                                padding: 3px;
+                                                spacing: 3px;
+
+                                                SegmentOption {
+                                                    label: "Offline";
+                                                    selected: root.account-tab == "offline";
+                                                    horizontal-stretch: 1;
+                                                    preferred-width: 100px;
+                                                    clicked => { root.account-tab = "offline"; }
+                                                }
+                                                SegmentOption {
+                                                    label: "Microsoft";
+                                                    selected: root.account-tab == "microsoft";
+                                                    horizontal-stretch: 1;
+                                                    preferred-width: 100px;
+                                                    clicked => { root.account-tab = "microsoft"; }
+                                                }
+                                                SegmentOption {
+                                                    label: "Google";
+                                                    selected: root.account-tab == "google";
+                                                    horizontal-stretch: 1;
+                                                    preferred-width: 100px;
+                                                    clicked => { root.account-tab = "google"; }
+                                                }
+                                            }
+                                        }
+
+                                        // ---- Tab: Offline ----
+                                        if root.account-tab == "offline" : VerticalLayout {
+                                            spacing: 8px;
+
+                                            FieldLabel { text: "Offline username"; }
+                                            LineEdit {
+                                                text <=> root.offline-name;
+                                                placeholder-text: "Player";
+                                            }
+                                            HorizontalLayout {
+                                                spacing: 8px;
+                                                ActionButton {
+                                                    label: "Use offline";
+                                                    active: !root.busy;
+                                                    horizontal-stretch: 1;
+                                                    clicked => { root.use-offline(); }
+                                                }
+                                                ActionButton {
+                                                    label: "Skin…";
+                                                    subtle: true;
+                                                    btn-min-width: 66px;
+                                                    clicked => { root.open-settings(); }
+                                                }
+                                            }
+                                            Text {
+                                                text: "Plays locally and on offline-mode servers.";
+                                                color: Palette.text-muted;
+                                                font-size: 12px;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+
+                                        // ---- Tab: Microsoft ----
+                                        if root.account-tab == "microsoft" : VerticalLayout {
+                                            spacing: 10px;
+
+                                            if root.client-id == "" : VerticalLayout {
+                                                spacing: 8px;
+                                                Text {
+                                                    text: "Add an Azure application client ID in Settings before signing in with Microsoft.";
+                                                    color: Palette.text-secondary;
+                                                    font-size: 12px;
+                                                    wrap: word-wrap;
+                                                }
+                                                ActionButton {
+                                                    label: "Open Settings";
+                                                    clicked => { root.open-settings(); }
+                                                }
+                                            }
+
+                                            if root.client-id != "" : VerticalLayout {
+                                                spacing: 8px;
+                                                Text {
+                                                    text: root.ms-pending
+                                                        ? "Finish signing in with Microsoft in your browser."
+                                                        : "Sign in with your Microsoft account for online servers.";
+                                                    color: Palette.text-secondary;
+                                                    font-size: 12px;
+                                                    wrap: word-wrap;
+                                                }
+                                                ActionButton {
+                                                    label: root.ms-pending ? "Cancel sign-in" : "Sign in with Microsoft";
+                                                    active: root.ms-pending || (!root.busy && !root.google-signing-in);
+                                                    clicked => {
+                                                        if (root.ms-pending) { root.cancel-ms(); } else { root.sign-in-ms(); }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // ---- Tab: Google ----
+                                        if root.account-tab == "google" : VerticalLayout {
+                                            spacing: 10px;
+
+                                            if root.google-client-id == "" || root.google-client-secret == "" : VerticalLayout {
+                                                spacing: 8px;
+                                                Text {
+                                                    text: "Add your Google OAuth client ID and secret in Settings to sync your offline profile and skin.";
+                                                    color: Palette.text-secondary;
+                                                    font-size: 12px;
+                                                    wrap: word-wrap;
+                                                }
+                                                ActionButton {
+                                                    label: "Open Settings";
+                                                    clicked => { root.open-settings(); }
+                                                }
+                                            }
+
+                                            if root.google-client-id != "" && root.google-client-secret != "" : VerticalLayout {
+                                                spacing: 8px;
+                                                Text {
+                                                    text: root.google-signing-in
+                                                        ? "Finish signing in with Google in your browser."
+                                                        : "Signs into an offline profile backed up to your Google Drive app folder.";
+                                                    color: Palette.text-secondary;
+                                                    font-size: 12px;
+                                                    wrap: word-wrap;
+                                                }
+                                                ActionButton {
+                                                    label: root.google-signing-in ? "Cancel sign-in" : (root.google-busy ? "Working…" : "Sign in with Google");
+                                                    active: root.google-signing-in || (!root.busy && !root.ms-pending && !root.google-busy);
+                                                    clicked => {
+                                                        if (root.google-signing-in) { root.cancel-google(); } else { root.google-sign-in(true); }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Rectangle { vertical-stretch: 1; }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ================= VIEW: INSTALL =================
+                    if root.active-tab == "install" : VerticalLayout {
+                        padding: 20px;
+                        spacing: 12px;
+
+                        HorizontalLayout {
+                            spacing: 10px;
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 2px;
+
+                                Text {
+                                    text: "Install versions";
+                                    color: Palette.text;
+                                    font-size: 20px;
+                                    font-weight: 700;
+                                }
+                                Text {
+                                    text: root.remote-status;
+                                    color: Palette.text-secondary;
+                                    font-size: 12px;
+                                    overflow: elide;
+                                }
+                            }
+
+                            ActionButton {
+                                label: root.remote-snapshots ? "Snapshots: on" : "Snapshots: off";
+                                btn-min-width: 118px;
+                                active: !root.installing;
+                                clicked => { root.remote-snapshots-changed(!root.remote-snapshots); }
+                            }
+                            ActionButton {
+                                label: "Reload";
+                                btn-min-width: 76px;
+                                active: !root.installing && !root.remote-loading;
+                                clicked => { root.reload-remote(); }
+                            }
+                        }
+
+                        LineEdit {
+                            text <=> root.remote-filter;
+                            placeholder-text: "Filter versions (e.g. 1.21 or 26.4)";
+                            edited(t) => { root.remote-filter-changed(t); }
+                        }
+
+                        Rectangle {
+                            vertical-stretch: 1;
+                            background: Palette.surface-deep;
+                            border-radius: 8px;
+                            border-width: 1px;
+                            border-color: Palette.border;
+
+                            if root.remote-versions.length == 0 : VerticalLayout {
+                                alignment: center;
+                                padding: 20px;
+                                spacing: 6px;
+
+                                Text {
+                                    text: root.remote-loading ? "Loading versions from Mojang…" : (root.remote-failed ? "Couldn't load versions" : "No matching versions");
+                                    color: Palette.text;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                }
+                                if !root.remote-loading : Text {
+                                    text: root.remote-failed ? "Check your internet connection, then select Reload. The log has details." : "Try clearing the filter or turning snapshots on.";
+                                    wrap: word-wrap;
+                                    color: Palette.text-secondary;
+                                    font-size: 12px;
+                                    horizontal-alignment: center;
+                                }
+                            }
+
+                            if root.remote-versions.length > 0 : ScrollView {
+                                VerticalLayout {
+                                    padding: 6px;
+                                    spacing: 2px;
+                                    for v in root.remote-versions : ListRow {
+                                        title: v;
+                                        selected: v == root.remote-selected;
+                                        picked => { root.remote-picked(v); }
+                                    }
+                                }
+                            }
+                        }
+
+                        if root.installing : VerticalLayout {
+                            spacing: 6px;
+
+                            Rectangle {
+                                height: 6px;
+                                background: Palette.surface-deep;
+                                border-radius: 3px;
+                                Rectangle {
+                                    height: parent.height;
+                                    width: parent.width * min(1.0, max(0.0, root.install-progress));
+                                    background: Palette.primary-hover;
+                                    border-radius: 3px;
+                                    animate width { duration: 160ms; easing: ease-out; }
+                                }
+                            }
+                            Text {
+                                text: root.install-message;
+                                color: Palette.text-secondary;
+                                font-size: 12px;
+                                overflow: elide;
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 10px;
+
+                            ActionButton {
+                                label: root.install-fabric ? "Fabric loader: on" : "Fabric loader: off";
+                                active: !root.installing;
+                                btn-min-width: 132px;
+                                clicked => { root.install-fabric = !root.install-fabric; }
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                            if root.installing : ActionButton {
+                                label: "Cancel";
+                                clicked => { root.install-cancel(); }
+                            }
+                            ActionButton {
+                                label: root.installing ? "Installing…" : "Install";
+                                primary: true;
+                                active: !root.busy && root.remote-selected != "";
+                                btn-min-width: 120px;
+                                clicked => { root.install-start(); }
+                            }
+                        }
+                    }
+
+                    // ================= VIEW: SETTINGS =================
+                    if root.active-tab == "settings" : VerticalLayout {
+                        padding: 20px;
+                        spacing: 14px;
+
+                        HorizontalLayout {
+                            spacing: 10px;
+
+                            Text {
+                                text: "Settings";
+                                color: Palette.text;
+                                font-size: 20px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                            ActionButton {
+                                label: "Done";
+                                btn-min-width: 88px;
+                                clicked => { root.close-settings(); }
+                            }
+                        }
+
+                        ScrollView {
+                            vertical-stretch: 1;
+
+                            VerticalLayout {
+                                padding-right: 12px;
+                                spacing: 20px;
+
+                                // ---------- Game files ----------
+                                VerticalLayout {
+                                    spacing: 10px;
+                                    SectionHeading { text: "Game files"; }
+
+                                    VerticalLayout {
+                                        spacing: 4px;
+                                        FieldLabel { text: "Minecraft folder"; }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            LineEdit {
+                                                text <=> root.game-dir;
+                                                placeholder-text: "Path to your .minecraft folder";
+                                                horizontal-stretch: 1;
+                                            }
+                                            ActionButton {
+                                                label: "Browse…";
+                                                active: !root.busy;
+                                                clicked => { root.browse-dir(); }
+                                            }
+                                            ActionButton {
+                                                label: "Rescan";
+                                                active: !root.busy;
+                                                clicked => { root.refresh(); }
+                                            }
+                                        }
+                                    }
+
+                                    VerticalLayout {
+                                        spacing: 4px;
+                                        FieldLabel { text: "Java executable"; }
+                                        HorizontalLayout {
+                                            spacing: 8px;
+                                            LineEdit {
+                                                text <=> root.java-path;
+                                                placeholder-text: "Auto-detect bundled or installed Java";
+                                                horizontal-stretch: 1;
+                                            }
+                                            ActionButton {
+                                                label: "Browse…";
+                                                active: !root.busy;
+                                                clicked => { root.browse-java(); }
+                                            }
+                                            ActionButton {
+                                                label: "Auto";
+                                                active: !root.busy && root.java-path != "";
+                                                btn-min-width: 66px;
+                                                clicked => { root.clear-java(); }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Hairline { }
+
+                                // ---------- Offline skin ----------
+                                VerticalLayout {
+                                    spacing: 10px;
+                                    SectionHeading { text: "Offline skin"; }
+
+                                    HorizontalLayout {
+                                        spacing: 14px;
+
+                                        Rectangle {
+                                            width: 92px;
+                                            height: 92px;
+                                            background: Palette.surface-deep;
+                                            border-radius: 8px;
+                                            border-width: 1px;
+                                            border-color: Palette.border;
+                                            Image {
+                                                x: 6px;
+                                                y: 6px;
+                                                width: 80px;
+                                                height: 80px;
+                                                source: root.skin-preview;
+                                            }
+                                        }
+
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            spacing: 8px;
+
+                                            HorizontalLayout {
+                                                spacing: 8px;
+                                                ActionButton {
+                                                    label: "Choose PNG…";
+                                                    active: !root.google-busy;
+                                                    clicked => { root.skin-pick(); }
+                                                }
+
+                                                Rectangle {
+                                                    height: 34px;
+                                                    background: Palette.surface-deep;
+                                                    border-radius: 6px;
+                                                    border-width: 1px;
+                                                    border-color: Palette.border;
+
+                                                    HorizontalLayout {
+                                                        padding: 2px;
+                                                        spacing: 2px;
+
+                                                        SegmentOption {
+                                                            label: "Wide";
+                                                            selected: root.skin-model == "wide";
+                                                            active: root.skin-has && !root.google-busy;
+                                                            width: 64px;
+                                                            clicked => { root.skin-model-changed("wide"); }
+                                                        }
+                                                        SegmentOption {
+                                                            label: "Slim";
+                                                            selected: root.skin-model == "slim";
+                                                            active: root.skin-has && !root.google-busy;
+                                                            width: 64px;
+                                                            clicked => { root.skin-model-changed("slim"); }
+                                                        }
+                                                    }
+                                                }
+
+                                                ActionButton {
+                                                    label: "Remove";
+                                                    active: root.skin-has && !root.google-busy;
+                                                    clicked => { root.skin-remove(); }
+                                                }
+                                            }
+
+                                            Text {
+                                                text: root.skin-hint;
+                                                color: Palette.text-secondary;
+                                                font-size: 12px;
+                                                wrap: word-wrap;
+                                            }
+
+                                            if root.skin-status != "" : Text {
+                                                text: root.skin-status;
+                                                color: Palette.text-muted;
+                                                font-size: 12px;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Hairline { }
+
+                                // ---------- Microsoft sign-in ----------
+                                VerticalLayout {
+                                    spacing: 10px;
+                                    SectionHeading { text: "Microsoft sign-in"; }
+
+                                    VerticalLayout {
+                                        spacing: 4px;
+                                        FieldLabel { text: "Azure application (client) ID"; }
+                                        LineEdit {
+                                            text <=> root.client-id;
+                                            placeholder-text: "00000000-0000-0000-0000-000000000000";
+                                        }
+                                    }
+                                    Text {
+                                        text: "Requires personal Microsoft accounts, public client flows enabled, and http://localhost redirect URI.";
+                                        color: Palette.text-muted;
+                                        font-size: 12px;
+                                        wrap: word-wrap;
+                                    }
+                                }
+
+                                Hairline { }
+
+                                // ---------- Google Drive profile sync ----------
+                                VerticalLayout {
+                                    spacing: 10px;
+                                    SectionHeading { text: "Google Drive profile sync"; }
+
+                                    HorizontalLayout {
+                                        spacing: 10px;
+
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            spacing: 4px;
+                                            FieldLabel { text: "Google OAuth client ID"; }
+                                            LineEdit {
+                                                text <=> root.google-client-id;
+                                                placeholder-text: "1234567890-abc.apps.googleusercontent.com";
+                                            }
+                                        }
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            spacing: 4px;
+                                            FieldLabel { text: "Client secret"; }
+                                            LineEdit {
+                                                input-type: InputType.password;
+                                                text <=> root.google-client-secret;
+                                                placeholder-text: "GOCSPX-...";
+                                            }
+                                        }
+                                    }
+
+                                    HorizontalLayout {
+                                        spacing: 8px;
+
+                                        ActionButton {
+                                            label: root.google-signing-in ? "Cancel sign-in" : (root.google-busy ? "Working…" : "Sign in with Google");
+                                            active: root.google-signing-in || (!root.google-busy && !root.busy);
+                                            clicked => {
+                                                if (root.google-signing-in) { root.cancel-google(); } else { root.google-sign-in(false); }
+                                            }
+                                        }
+                                        ActionButton {
+                                            label: "Sign out";
+                                            active: !root.google-busy && root.google-signed-in;
+                                            clicked => { root.google-sign-out(); }
+                                        }
+                                        Rectangle { horizontal-stretch: 1; }
+                                        ActionButton {
+                                            label: "Back up";
+                                            active: !root.google-busy && root.google-signed-in;
+                                            clicked => { root.google-backup(); }
+                                        }
+                                        ActionButton {
+                                            label: "Restore";
+                                            active: !root.google-busy && root.google-signed-in;
+                                            clicked => { root.google-restore(); }
+                                        }
+                                    }
+
+                                    Text {
+                                        text: root.google-status;
+                                        color: root.google-status-error ? Palette.error-text : Palette.text-secondary;
+                                        font-size: 12px;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================= bottom status + collapsible log =================
+            Rectangle {
+                height: 1px;
+                background: Palette.border;
+            }
+
+            Rectangle {
+                background: Palette.rail;
+                height: root.log-open ? 186px : 36px;
+                animate height { duration: 180ms; easing: ease-out; }
+
+                VerticalLayout {
+                    // Status bar
+                    HorizontalLayout {
+                        height: 36px;
+                        padding-left: 16px;
+                        padding-right: 12px;
+                        spacing: 10px;
+
+                        Text {
+                            text: root.status;
+                            color: root.status-kind == "error" ? Palette.error-text : (
+                                root.status-kind == "success" ? Palette.success-text : (
+                                    root.status-kind == "working" ? Palette.working-text : Palette.text-secondary
+                                )
+                            );
+                            font-size: 12px;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                        }
+
+                        if root.log-open && root.log-lines.length > 0 : ActionButton {
+                            label: "Clear";
+                            subtle: true;
+                            btn-min-width: 56px;
+                            height: 26px;
+                            y: 5px;
+                            clicked => { root.clear-log(); }
+                        }
+
+                        ActionButton {
+                            label: root.log-open ? "Hide log" : "Log (" + root.log-lines.length + ")";
+                            subtle: true;
+                            btn-min-width: 78px;
+                            height: 26px;
+                            y: 5px;
+                            clicked => { root.log-open = !root.log-open; }
+                        }
+                    }
+
+                    if root.log-open : Hairline { }
+
+                    if root.log-open : ScrollView {
+                        vertical-stretch: 1;
+                        VerticalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
+                            spacing: 2px;
+
+                            for line in root.log-lines : Text {
+                                text: line;
+                                color: Palette.text-secondary;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                                font-family: "Cascadia Mono";
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,42 @@
+[package]
+name = "ferrum-launcher"
+version = "0.1.0"
+edition = "2021"
+description = "A small Rust launcher that runs an existing Minecraft: Java Edition installation"
+license = "MIT"
+build = "build.rs"
+
+[dependencies]
+anyhow = "1.0.105"
+base64 = "0.23.1"
+dirs = "7.0.0"
+getrandom = "0.4.4"
+hex = "0.4.3"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+md5 = "0.8.1"
+open = "5.4.5"
+regex = "1.13.2"
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "json", "form", "query", "native-tls"] }
+rfd = "0.18.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha1 = "0.11.0"
+slint = { version = "1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "compat-1-2"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
+
+[build-dependencies]
+slint-build = "1"
+
+# Keep build artifacts small: no symbol files for unoptimized builds, and
+# strip symbol tables from the shipped release binary.
+[profile.dev]
+debug = 0
+
+[profile.dev.build-override]
+debug = 0
+
+[profile.release]
+strip = true
+
+[profile.release.build-override]
+debug = 0
