@@ -236,10 +236,12 @@ versions if Mojang is briefly unreachable (downloading still needs a connection)
 ferrum-launcher/
 ├─ Cargo.toml / Cargo.lock / build.rs
 ├─ LICENSE                  MIT license
+├─ CHANGELOG.md             Release notes (Keep a Changelog format)
 ├─ assets/screenshot.png    README screenshot
 ├─ ui/
 │  ├─ app.slint             Slint UI (window, cards, buttons, log panel)
-│  └─ icons/                App icon (iron ingot: png + multi-size .ico)
+│  ├─ fonts/                Bundled fonts: Minecraft Five/Ten headings, Noto Sans UI text (+ OFL)
+│  └─ icons/                App icon (iron ingot) and the pixel-art navigation icons
 └─ src/
    ├─ main.rs               GUI wiring, background tasks, CLI modes
    ├─ config.rs             Settings + account persistence
@@ -286,10 +288,34 @@ new pack formats, `options.txt` toggling, pack apply/cleanup) and Google sync he
   than selectable at runtime.
 - Developed and verified on Windows; macOS/Linux code paths exist but are untested.
 
+## Versioning
+
+Ferrum uses [Semantic Versioning](https://semver.org/) in the form `MAJOR.MINOR.PATCH`, and every
+release has a matching Git tag and GitHub release (`v0.2.0`, for example).
+
+| Part | When it goes up | Examples |
+|---|---|---|
+| `MINOR` (the middle number) | Before 1.0: features and notable visible changes | 0.1.0 → **0.2.0** (new fonts + icons) |
+| `PATCH` (the last number) | Bug fixes only, no new features | 0.2.0 → 0.2.1 |
+| `MAJOR` (the first number) | 1.0.0 for the first stable release; afterwards breaking changes | 0.9.0 → 1.0.0 |
+
+The version lives in `Cargo.toml` (`version = "0.2.0"`), is printed in the launcher log on
+startup (`Ferrum 0.2.0 ready.`) and is shown on the release's tag. When you make a release:
+
+1. Bump `version` in `Cargo.toml` and run `cargo build --release` (Cargo updates `Cargo.lock`).
+2. Add a `## [x.y.z] - YYYY-MM-DD` section to [CHANGELOG.md](CHANGELOG.md) describing what changed.
+3. Commit, then create a GitHub release whose tag is `vx.y.z` and attach
+   `dist/ferrum-launcher.exe` as the asset.
+
+Small fixes between releases go under `## [Unreleased]` in the changelog and are moved into the
+new version's section when it is tagged.
+
 ## License
 
 [MIT](LICENSE) © 2026 Ferrum Launcher contributors
 
 Ferrum Launcher is an unofficial community project, not affiliated with or endorsed by Mojang
 Studios or Microsoft. Minecraft is a trademark of Mojang Studios. The launcher icon uses
-Minecraft's iron ingot texture, which remains the property of Mojang Studios.
+Minecraft's iron ingot texture, and the bundled Minecraft Five and Minecraft Ten fonts are
+Mojang Studios assets, which remain the property of Mojang Studios. Noto Sans is distributed
+under the SIL Open Font License (see `ui/fonts/OFL.txt`).

@@ -1,5 +1,16 @@
 fn main() {
     println!("cargo:rerun-if-changed=ui/app.slint");
+    // Slint embeds these at compile time; rebuild when any of them change.
+    if let Ok(entries) = std::fs::read_dir("ui/fonts") {
+        for entry in entries.flatten() {
+            println!("cargo:rerun-if-changed={}", entry.path().display());
+        }
+    }
+    if let Ok(entries) = std::fs::read_dir("ui/icons") {
+        for entry in entries.flatten() {
+            println!("cargo:rerun-if-changed={}", entry.path().display());
+        }
+    }
     // Recompile when OAuth credentials baked into the binary change.
     println!("cargo:rerun-if-env-changed=FERRUM_MS_CLIENT_ID");
     println!("cargo:rerun-if-env-changed=FERRUM_GOOGLE_CLIENT_ID");
